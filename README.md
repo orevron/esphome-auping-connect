@@ -2,9 +2,22 @@
 
 This repository contains an [ESPHome](https://esphome.io/) configuration template (`auping-bed.yaml`) to control newer Auping Smart Base beds.
 
-**Important Note:** The newer Auping bed systems support *only* Bluetooth Low Energy (BLE) control, whereas older versions relied on Wi-Fi. Because they lack Wi-Fi, using an ESP32 as a Bluetooth proxy is not just a way to bypass the cloud—it is the **only** way to integrate and control these newer beds with [Home Assistant](https://www.home-assistant.io/).
+**Important Note:** The newer Auping bed systems support *only* Bluetooth Low Energy (BLE) control, whereas older versions relied on Wi-Fi. Because they lack Wi-Fi, using an ESP32 as a Bluetooth proxy is the **only** way to integrate and control these newer beds with [Home Assistant](https://www.home-assistant.io/).
 
 By using an ESP32 and ESPHome, you can seamlessly bridge your bed's BLE interface to Home Assistant, allowing for local, secure, and instantaneous control.
+
+## Supported ESP Boards
+
+This project requires an ESP board that supports **both Wi-Fi and Bluetooth Low Energy (BLE)** in order to bridge the bed to Home Assistant. 
+
+Please ensure you use a board with BLE support. **Important: Not all ESP boards support BLE.** (For example, the older ESP8266 and the ESP32-S2 do **not** have BLE built-in and will not work).
+
+**Examples of Supported Boards:**
+- ESP32 (Standard/WROOM)
+- ESP32-C3
+- ESP32-S3
+- **SparkFun ESP32 Thing Plus C** *(Note: I successfully built and tested my project using this specific board!)*
+- NodeMCU-32S
 
 ## ⚠️ Important Configuration Steps
 
