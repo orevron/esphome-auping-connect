@@ -3,6 +3,10 @@ globals:
     type: uint64_t
     restore_value: yes
     initial_value: '0'
+  - id: syncing_from_both
+    type: bool
+    restore_value: no
+    initial_value: 'false'
 
 esphome:
   name: <esp-hostname>
@@ -164,12 +168,8 @@ sensor:
 # =============================================================================
 
 # =============================================================================
-# BUTTONS — Auping Bed Presets + Binding Troubleshooting
+# BUTTONS — Auping Stop + Binding Troubleshooting
 # =============================================================================
-# Per decompiled CBleBedControlService: app writes to BOTH C21A and C22A for
-# dual-side beds; single-side uses only one. Values: dual=0x84/0x85/0x86,
-# single=0x80/0x81/0x82. Try dual-side first; if no response, try single-side.
-#
 # Service: 53653241-7570-696E-6743-6F6E6E656374 (Se2AupingConnect)
 # C21A: 43323141-7570-696E-6743-6F6E6E656374 (bed side A)
 # C22A: 43323241-7570-696E-6743-6F6E6E656374 (bed side B)
@@ -208,141 +208,159 @@ button:
             characteristic_uuid: "43323241-7570-696E-6743-6F6E6E656374"
             value: [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
 
-  # --- Preset 1: Flat — DUAL-SIDE format (0x84) to both C21A and C22A ---
-  - platform: template
-    name: "Auping Preset Flat (Both Sides)"
-    id: auping_preset_flat
-    icon: "mdi:bed"
-    on_press:
-      then:
-        - logger.log: "Sending Auping Preset Flat (dual 84 84 84 84 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323141-7570-696E-6743-6F6E6E656374"
-            value: [0x84, 0x84, 0x84, 0x84, 0x64, 0x64, 0x64, 0x64]
-        - delay: 200ms
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323241-7570-696E-6743-6F6E6E656374"
-            value: [0x84, 0x84, 0x84, 0x84, 0x64, 0x64, 0x64, 0x64]
+# =============================================================================
+# SELECTS — Auping Bed Preset Selectors (3-state: Flat / Reading / Relaxing)
+# =============================================================================
+# Each select is a dropdown in Home Assistant with 3 options.
+# Side A/B use single-side values (0x80/0x81/0x82).
+# Both Sides uses dual-side values (0x84/0x85/0x86) and syncs side selects.
+# =============================================================================
 
-  # --- Preset 2: Reading — DUAL-SIDE format (0x85) ---
+select:
+  # --- Side A Preset Selector ---
   - platform: template
-    name: "Auping Preset Reading (Both Sides)"
-    id: auping_preset_reading
-    icon: "mdi:book-open-variant"
-    on_press:
-      then:
-        - logger.log: "Sending Auping Preset Reading (dual 85 85 85 85 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323141-7570-696E-6743-6F6E6E656374"
-            value: [0x85, 0x85, 0x85, 0x85, 0x64, 0x64, 0x64, 0x64]
-        - delay: 200ms
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323241-7570-696E-6743-6F6E6E656374"
-            value: [0x85, 0x85, 0x85, 0x85, 0x64, 0x64, 0x64, 0x64]
-
-  # --- Preset 3: Relaxing — DUAL-SIDE format (0x86) ---
-  - platform: template
-    name: "Auping Preset Relaxing (Both Sides)"
-    id: auping_preset_relaxing
-    icon: "mdi:sofa"
-    on_press:
-      then:
-        - logger.log: "Sending Auping Preset Relaxing (dual 86 86 86 86 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323141-7570-696E-6743-6F6E6E656374"
-            value: [0x86, 0x86, 0x86, 0x86, 0x64, 0x64, 0x64, 0x64]
-        - delay: 200ms
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323241-7570-696E-6743-6F6E6E656374"
-            value: [0x86, 0x86, 0x86, 0x86, 0x64, 0x64, 0x64, 0x64]
-
-  # --- Single-side presets (0x80/0x81/0x82) directly mapped per side ---
-  - platform: template
-    name: "Auping Preset Flat (Side A)"
-    id: auping_preset_flat_side_a
+    name: "Auping Preset Side A"
+    id: auping_preset_side_a
     icon: "mdi:bed-single"
-    on_press:
+    optimistic: true
+    options:
+      - "Flat"
+      - "Reading"
+      - "Relaxing"
+    on_value:
       then:
-        - logger.log: "Sending Auping Preset Flat Side A (80 80 80 80 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323141-7570-696E-6743-6F6E6E656374" # C21A
-            value: [0x80, 0x80, 0x80, 0x80, 0x64, 0x64, 0x64, 0x64]
+        - lambda: |-
+            // Skip BLE write if this was triggered by a sync from "Both Sides"
+            if (id(syncing_from_both)) return;
 
-  - platform: template
-    name: "Auping Preset Reading (Side A)"
-    id: auping_preset_reading_side_a
-    icon: "mdi:book-open-variant"
-    on_press:
-      then:
-        - logger.log: "Sending Auping Preset Reading Side A (81 81 81 81 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323141-7570-696E-6743-6F6E6E656374" # C21A
-            value: [0x81, 0x81, 0x81, 0x81, 0x64, 0x64, 0x64, 0x64]
+            std::string val = x;
+            uint8_t preset;
+            if (val == "Flat") {
+              preset = 0x80;
+              ESP_LOGI("auping", "Side A → Flat (0x80)");
+            } else if (val == "Reading") {
+              preset = 0x81;
+              ESP_LOGI("auping", "Side A → Reading (0x81)");
+            } else if (val == "Relaxing") {
+              preset = 0x82;
+              ESP_LOGI("auping", "Side A → Relaxing (0x82)");
+            } else {
+              return;
+            }
 
-  - platform: template
-    name: "Auping Preset Relaxing (Side A)"
-    id: auping_preset_relaxing_side_a
-    icon: "mdi:sofa"
-    on_press:
-      then:
-        - logger.log: "Sending Auping Preset Relaxing Side A (82 82 82 82 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323141-7570-696E-6743-6F6E6E656374" # C21A
-            value: [0x82, 0x82, 0x82, 0x82, 0x64, 0x64, 0x64, 0x64]
+            uint8_t data[8] = {preset, preset, preset, preset, 0x64, 0x64, 0x64, 0x64};
+            auto status = id(auping_bed)->get_characteristic(
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("53653241-7570-696E-6743-6F6E6E656374"),
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("43323141-7570-696E-6743-6F6E6E656374")
+            );
+            if (status != nullptr) {
+              status->write_value(data, 8);
+            }
 
+  # --- Side B Preset Selector ---
   - platform: template
-    name: "Auping Preset Flat (Side B)"
-    id: auping_preset_flat_side_b
+    name: "Auping Preset Side B"
+    id: auping_preset_side_b
     icon: "mdi:bed-single"
-    on_press:
+    optimistic: true
+    options:
+      - "Flat"
+      - "Reading"
+      - "Relaxing"
+    on_value:
       then:
-        - logger.log: "Sending Auping Preset Flat Side B (80 80 80 80 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323241-7570-696E-6743-6F6E6E656374" # C22A
-            value: [0x80, 0x80, 0x80, 0x80, 0x64, 0x64, 0x64, 0x64]
+        - lambda: |-
+            // Skip BLE write if this was triggered by a sync from "Both Sides"
+            if (id(syncing_from_both)) return;
 
-  - platform: template
-    name: "Auping Preset Reading (Side B)"
-    id: auping_preset_reading_side_b
-    icon: "mdi:book-open-variant"
-    on_press:
-      then:
-        - logger.log: "Sending Auping Preset Reading Side B (81 81 81 81 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323241-7570-696E-6743-6F6E6E656374" # C22A
-            value: [0x81, 0x81, 0x81, 0x81, 0x64, 0x64, 0x64, 0x64]
+            std::string val = x;
+            uint8_t preset;
+            if (val == "Flat") {
+              preset = 0x80;
+              ESP_LOGI("auping", "Side B → Flat (0x80)");
+            } else if (val == "Reading") {
+              preset = 0x81;
+              ESP_LOGI("auping", "Side B → Reading (0x81)");
+            } else if (val == "Relaxing") {
+              preset = 0x82;
+              ESP_LOGI("auping", "Side B → Relaxing (0x82)");
+            } else {
+              return;
+            }
 
+            uint8_t data[8] = {preset, preset, preset, preset, 0x64, 0x64, 0x64, 0x64};
+            auto status = id(auping_bed)->get_characteristic(
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("53653241-7570-696E-6743-6F6E6E656374"),
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("43323241-7570-696E-6743-6F6E6E656374")
+            );
+            if (status != nullptr) {
+              status->write_value(data, 8);
+            }
+
+  # --- Both Sides Preset Selector ---
   - platform: template
-    name: "Auping Preset Relaxing (Side B)"
-    id: auping_preset_relaxing_side_b
-    icon: "mdi:sofa"
-    on_press:
+    name: "Auping Preset Both Sides"
+    id: auping_preset_both
+    icon: "mdi:bed-double"
+    optimistic: true
+    options:
+      - "Flat"
+      - "Reading"
+      - "Relaxing"
+    on_value:
       then:
-        - logger.log: "Sending Auping Preset Relaxing Side B (82 82 82 82 64 64 64 64)"
-        - ble_client.ble_write:
-            id: auping_bed
-            service_uuid: "53653241-7570-696E-6743-6F6E6E656374"
-            characteristic_uuid: "43323241-7570-696E-6743-6F6E6E656374" # C22A
-            value: [0x82, 0x82, 0x82, 0x82, 0x64, 0x64, 0x64, 0x64]
+        - lambda: |-
+            std::string val = x;
+            uint8_t preset;
+            if (val == "Flat") {
+              preset = 0x84;
+              ESP_LOGI("auping", "Both Sides → Flat (0x84)");
+            } else if (val == "Reading") {
+              preset = 0x85;
+              ESP_LOGI("auping", "Both Sides → Reading (0x85)");
+            } else if (val == "Relaxing") {
+              preset = 0x86;
+              ESP_LOGI("auping", "Both Sides → Relaxing (0x86)");
+            } else {
+              return;
+            }
+
+            uint8_t data[8] = {preset, preset, preset, preset, 0x64, 0x64, 0x64, 0x64};
+
+            // Write to Side A characteristic (C21A)
+            auto char_a = id(auping_bed)->get_characteristic(
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("53653241-7570-696E-6743-6F6E6E656374"),
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("43323141-7570-696E-6743-6F6E6E656374")
+            );
+            if (char_a != nullptr) {
+              char_a->write_value(data, 8);
+            }
+        - delay: 200ms
+        - lambda: |-
+            std::string val = id(auping_preset_both).state;
+            uint8_t preset;
+            if (val == "Flat") preset = 0x84;
+            else if (val == "Reading") preset = 0x85;
+            else if (val == "Relaxing") preset = 0x86;
+            else return;
+
+            uint8_t data[8] = {preset, preset, preset, preset, 0x64, 0x64, 0x64, 0x64};
+
+            // Write to Side B characteristic (C22A)
+            auto char_b = id(auping_bed)->get_characteristic(
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("53653241-7570-696E-6743-6F6E6E656374"),
+              esphome::esp32_ble_tracker::ESPBTUUID::from_raw("43323241-7570-696E-6743-6F6E6E656374")
+            );
+            if (char_b != nullptr) {
+              char_b->write_value(data, 8);
+            }
+
+            // Sync Side A and Side B selects (UI only, no BLE writes)
+            id(syncing_from_both) = true;
+            auto call_a = id(auping_preset_side_a).make_call();
+            call_a.set_option(val);
+            call_a.perform();
+            auto call_b = id(auping_preset_side_b).make_call();
+            call_b.set_option(val);
+            call_b.perform();
+            id(syncing_from_both) = false;
